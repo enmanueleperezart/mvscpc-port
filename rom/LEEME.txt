@@ -1,0 +1,6 @@
+Pon aquí tus archivos antes de compilar:
+
+  mvsc.zip   (Marvel vs. Capcom: Clash of Super Heroes, Europe 980123)
+  mvsc.key   (su clave)
+
+Git los ignora: nunca se suben.
