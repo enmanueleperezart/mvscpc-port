@@ -83,6 +83,10 @@ class MeshTiles; // (see_through.h)
     // What a game's sources set on the picture (Video's members of the same names, video.h: a wider picture, its
     // screens and objects moved, tiles beyond the board's columns, holes filled, objects hidden or changed, marks, the
     // layers drawn), which the picture drawn from the records follows as video.cpp does
+    // Where a scroll screen is: its map's register, and its place across and down
+    struct ScreenPlace {
+        uint16_t map, x, y;
+    };
     struct PictureOptions {
         int side = 0;
         int scroll[3] = {0, 0, 0};
@@ -101,10 +105,11 @@ class MeshTiles; // (see_through.h)
         unsigned frontLevel = 0;
         // (drawn half there: the objects this says so of, and the meshes; Video::seeThrough, Video::SetSmoothMeshes)
         bool (*seeThrough)(uint32_t tile, uint16_t attributes) = nullptr;
+        bool (*seeThroughScreen)(int which, ScreenPlace &place) = nullptr;
         const MeshTiles *meshes = nullptr;
         // (the screens too, or only objects, to be laid over another picture: those stay solid)
         bool SeesThrough() const {
-            return (seeThrough || meshes) && (layerMask & 0xE) && !markFront;
+            return (seeThrough || seeThroughScreen || meshes) && (layerMask & 0xE) && !markFront;
         }
         // (the scene export's, port/scene.h: each pixel's front object, 1 + its entry (0 none), lines of the picture's width)
         uint16_t *objectEntries = nullptr;

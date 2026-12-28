@@ -120,15 +120,15 @@ void Video::LatchObjects(const uint8_t *objectRam, const uint8_t *fromExtra, con
 // One scroll screen's pixels on a raster line. which: 0 (8-pixel tiles), 1 (16), 2 (32).
 template <bool kWide>
 void Video::DrawScroll(int which, int rasterLine, uint16_t *pens, uint8_t *priority, uint8_t mark, uint8_t *high,
-                       native_video::SeeThroughLine *through) {
+                       native_video::SeeThroughLine *through, const native_video::ScreenPlace *place, bool half) {
     const uint16_t *a = m_src.cpsA;
-    const uint32_t base = (static_cast<uint32_t>(a[kScroll1Base + which]) * 256) & ~0x3FFFu & 0x3FFFF;
+    const uint32_t base = (static_cast<uint32_t>(place ? place->map : a[kScroll1Base + which]) * 256) & ~0x3FFFu & 0x3FFFF;
     const uint8_t *map = &m_src.videoRam[base];
     const int shift = 3 + which;              // tile size as a power of two
     const int size = 1 << shift;
     const uint32_t mapMask = (64u << shift) - 1; // the map is 64 x 64 tiles
-    uint32_t scrollX = a[kScroll1X + which * 2];
-    const uint32_t scrollY = a[kScroll1X + which * 2 + 1];
+    uint32_t scrollX = place ? place->x : a[kScroll1X + which * 2];
+    const uint32_t scrollY = place ? place->y : a[kScroll1X + which * 2 + 1];
     if (which == 1 && (a[kVideoControl] & 1)) {
         // Scroll 2 can have its own horizontal position on every line
         const uint32_t other = (static_cast<uint32_t>(a[kOtherBase]) * 256) & ~0x7FFu & 0x3FFFF;
@@ -227,6 +227,10 @@ void Video::DrawScroll(int which, int rasterLine, uint16_t *pens, uint8_t *prior
                 continue;
             }
             const uint8_t pen = pixels[from];
+            if (pen != 15 && half) {
+                through->Screen(x, static_cast<uint16_t>(colour + pen), mark, native_video::MeshTiles::kHalf);
+                continue;
+            }
             if (pen != 15) {
                 pens[x] = static_cast<uint16_t>(colour + pen);
                 priority[x] |= mark;
@@ -627,7 +631,14 @@ void Video::RenderLineAs(int line, uint32_t *out) {
     }
     for (int n = 0; n < 3; n++) {
         if (order[n] && enabled(order[n])) {
-            DrawScroll<kWide>(static_cast<int>(order[n]) - 1, rasterLine, pens, priority, static_cast<uint8_t>(1u << n), nullptr, through);
+            const int which = static_cast<int>(order[n]) - 1;
+            const uint16_t *a = m_src.cpsA;
+            native_video::ScreenPlace place{a[kScroll1Base + which], a[kScroll1X + which * 2], a[kScroll1X + which * 2 + 1]};
+            const bool halves = through && seeThroughScreen && seeThroughScreen(which, place);
+            if (halves) {
+                DrawScroll<kWide>(which, rasterLine, pens, priority, static_cast<uint8_t>(1u << n), nullptr, through, &place);
+            }
+            DrawScroll<kWide>(which, rasterLine, pens, priority, static_cast<uint8_t>(1u << n), nullptr, through, nullptr, halves);
         }
     }
     if (layerProbe) {

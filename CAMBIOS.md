@@ -58,3 +58,17 @@ La versión es `2.7.0-mvscpc.1` para que el juego en línea de cps2recomp nunca 
 **25 de diciembre de 2026, noche** — GitHub publica las versiones en Releases (`.github/workflows/compilar.yml`, `.github/release.md`).
 
 **26 de diciembre de 2026** — compila otra vez en Windows: dos nombres de `video/see_through.h` son palabras reservadas de sus cabeceras.
+
+**27 de diciembre de 2026**
+
+- **Color Edit, sin SIZE** — el personaje se ve siempre a su tamaño (`fight/colour_editor.cpp`, `port/menu.cpp`).
+- **Color Edit** — sin la fila MOTION: el personaje se queda en su pose de espera. Las listas de animaciones del juego
+  tienen muchas entradas rotas (`fight/colour_editor.cpp`, `port/menu.cpp`).
+- **Color Edit, a la izquierda** — el panel pasa a la izquierda y el personaje se queda a la derecha, mirando hacia el panel
+  (`fight/colour_editor.cpp`, `model/model.cpp`).
+- **Escenario Airship** — los focos verdes ya no parpadean: son transparentes de verdad, con TRANSPARENCY en ON (solo en el escenario: no en la pantalla VS que viene después). Los demás
+  destellos quedan como estaban (`games/mvsc/src/see_through.cpp`, `video/`).
+- **Transparencias** — las mallas de puntos se cierran enteras: el borde de los destellos y golpes, el polvo y las grietas del
+  piso, las barras de vida, y las cajas de texto de las frases y los finales. Donde el relleno se salía en bloques, ya no
+  (`video/see_through.h`).
+- **Magneto y Jin** — sus rayos, puntos y estelas se dejan como en el arcade: TRANSPARENCY ya no los toca.

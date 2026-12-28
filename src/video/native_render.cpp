@@ -145,15 +145,15 @@ void Raster::Objects(const ObjectList &list, const PictureOptions &options) {
 
 void Raster::DrawScroll(int which, int rasterLine, const Layers &layers, const uint8_t *videoRam, const PictureOptions &options, int width,
                         uint16_t *pens, uint8_t *priority, uint8_t mark, const uint8_t *scrollExtra, uint8_t *high,
-                        SeeThroughLine *through) const {
+                        SeeThroughLine *through, const ScreenPlace *place, bool half) const {
     // (a CPS-2's scroll screens' tiles are in the graphics' second 8 MB; a CPS-1's where the objects' are)
     const uint32_t tiles = m_cps1 ? 0 : 0x800000;
-    const uint32_t base = (static_cast<uint32_t>(layers.maps[which]) * 256) & ~0x3FFFu & 0x3FFFF;
+    const uint32_t base = (static_cast<uint32_t>(place ? place->map : layers.maps[which]) * 256) & ~0x3FFFu & 0x3FFFF;
     const uint8_t *map = &videoRam[base];
     const int shift = 3 + which, size = 1 << shift;
     const uint32_t mapMask = (64u << shift) - 1; // (the map is 64 x 64 tiles)
-    uint32_t scrollX = layers.scroll[which][0];
-    const uint32_t scrollY = layers.scroll[which][1];
+    uint32_t scrollX = place ? place->x : layers.scroll[which][0];
+    const uint32_t scrollY = place ? place->y : layers.scroll[which][1];
     const bool rowScroll = which == 1 && (layers.videoControl & 1);
     if (rowScroll) {
         // (scroll 2's row scroll: a place across for each line, from the game's table)
@@ -233,6 +233,10 @@ void Raster::DrawScroll(int which, int rasterLine, const Layers &layers, const u
                 continue;
             }
             const uint8_t pen = pixels[from];
+            if (pen != 15 && half) {
+                through->Screen(x, static_cast<uint16_t>(colour + pen), mark, MeshTiles::kHalf);
+                continue;
+            }
             if (pen != 15) {
                 pens[x] = static_cast<uint16_t>(colour + pen);
                 priority[x] |= mark;
@@ -570,8 +574,15 @@ void Raster::Line(int line, const Layers &layers, const uint8_t *videoRam, const
     const unsigned order[3] = {l0, l1, l2};
     for (int n = 0; n < 3; n++) {
         if (order[n] && on(order[n])) {
-            DrawScroll(static_cast<int>(order[n]) - 1, rasterLine, layers, videoRam, options, width, pens, priority,
-                       static_cast<uint8_t>(1u << n), scrollExtra, nullptr, through);
+            const int which = static_cast<int>(order[n]) - 1;
+            ScreenPlace place{layers.maps[which], layers.scroll[which][0], layers.scroll[which][1]};
+            const bool halves = through && options.seeThroughScreen && options.seeThroughScreen(which, place);
+            if (halves) {
+                DrawScroll(which, rasterLine, layers, videoRam, options, width, pens, priority, static_cast<uint8_t>(1u << n),
+                           scrollExtra, nullptr, through, &place);
+            }
+            DrawScroll(which, rasterLine, layers, videoRam, options, width, pens, priority, static_cast<uint8_t>(1u << n), scrollExtra,
+                       nullptr, through, nullptr, halves);
         }
     }
     // (holes filled from the scroll screens alone, before the objects)

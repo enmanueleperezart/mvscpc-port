@@ -93,6 +93,9 @@ public:
     // For a game's own sources: the objects this says so of are drawn half there, what is behind them seen through them
     // (a fighter's shadow, which the board can only draw solid: see_through.h). Not part of a save state.
     bool (*seeThrough)(uint32_t tile, uint16_t attributes) = nullptr;
+    // ... and a scroll screen (0-2), by where it is: drawn half there over itself at another place, which is put in `place`
+    // (a game that shows two pictures of it in turns)
+    bool (*seeThroughScreen)(int which, native_video::ScreenPlace &place) = nullptr;
     // ... and what the game draws as a mesh (every other pixel left out) is drawn whole and half there. The graphics are
     // looked through for meshes once, the first time it is switched on.
     void SetSmoothMeshes(bool on);
@@ -177,6 +180,7 @@ public:
         o.signedCps1X = wide.signedCps1X;
         o.hideObject = hideObject;
         o.seeThrough = seeThrough;
+        o.seeThroughScreen = seeThroughScreen;
         o.meshes = m_smoothMeshes ? m_meshes.get() : nullptr;
         o.objectsTaken = objectsTaken;
         o.markObjects = markObjects;
@@ -211,7 +215,8 @@ private:
     // about; and a wider or moved one. The first is as fast as it was before there was a second.)
     template <bool kWide> void RenderLineAs(int line, uint32_t *out);
     template <bool kWide> void DrawScroll(int which, int rasterLine, uint16_t *pens, uint8_t *priority, uint8_t mark, uint8_t *high = nullptr,
-                                          native_video::SeeThroughLine *through = nullptr);
+                                          native_video::SeeThroughLine *through = nullptr,
+                                          const native_video::ScreenPlace *place = nullptr, bool half = false);
     void RenderLineCps1(int line, uint32_t *out);
     void DrawObjectsCps1(int rasterLine, uint16_t *pens, const uint8_t *high, uint16_t *drawn = nullptr);
     template <bool kWide> void DrawObjects(int rasterLine, uint16_t *pens, uint8_t *priority, const uint32_t *masks, uint8_t *marks = nullptr,
